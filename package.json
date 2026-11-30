@@ -1,0 +1,15 @@
+{
+  "name": "cocogoat-worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "update:check": "node scripts/update.mjs --check",
+    "update:run": "node scripts/update.mjs --auto",
+    "update:force": "node scripts/update.mjs --force --build-only",
+    "test": "node scripts/test-memo.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.131.1"
+  }
+}

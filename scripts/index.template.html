@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-hans">
+<head>
+<meta charset="UTF-8"/>
+<link rel="manifest" href="/manifest.json">
+<meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="description" content="椰羊cocogoat - 纯网页圣遗物管理·成就扫描·更多功能开发中。"/>
+<title>椰羊cocogoat</title>
+<link rel="icon" href="/static/favicon.ico"/>
+<!--CSS_LINKS-->
+<script>(function(){
+  var SAVE='/_backup/save',LATEST='/_backup/latest',timer=null,busy=false;
+  function snap(){var o={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);o[k]=localStorage.getItem(k);}return o;}
+  function save(){if(busy)return;busy=true;try{var s=JSON.stringify({savedAt:new Date().toISOString(),origin:location.origin,data:snap()});fetch(SAVE,{method:'POST',headers:{'Content-Type':'application/json'},body:s,keepalive:true}).catch(function(){}).then(function(){busy=false;},function(){busy=false;});}catch(e){busy=false;}}
+  function schedule(){clearTimeout(timer);timer=setTimeout(save,600);}
+  ['setItem','removeItem','clear'].forEach(function(m){var f=Storage.prototype[m];Storage.prototype[m]=function(){var r=f.apply(this,arguments);if(this===localStorage)schedule();return r;};});
+  window.addEventListener('beforeunload',save);
+  window.addEventListener('pagehide',save);
+  fetch(LATEST).then(function(r){return r.ok?r.json():null;}).then(function(b){if(b&&b.data&&typeof b.data==='object'){var force=b.restore===true;Object.keys(b.data).forEach(function(k){if(force||localStorage.getItem(k)===null)localStorage.setItem(k,b.data[k]);});if(force){fetch(SAVE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({savedAt:new Date().toISOString(),origin:location.origin,source:'restore-consumed',data:snap()}),keepalive:true}).catch(function(){});}}}).catch(function(){}).then(schedule,schedule);
+})();</script>
+<script>(function(){
+  var ORIGIN='https://cocogoat.work/', picked=null;
+  fetch('/_share-config',{cache:'no-store'}).then(function(r){return r.json();}).then(function(c){
+    if(c&&c.officialOrigin)ORIGIN=c.officialOrigin;
+  }).catch(function(){});
+  function el(tag,css,text){var e=document.createElement(tag);if(css)e.style.cssText=css;if(text!=null)e.textContent=text;return e;}
+  var MASK='position:fixed;inset:0;z-index:2147483600;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;';
+  var PANEL='width:min(92vw,380px);background:#1d2027;color:#e8eaf0;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:18px;box-shadow:0 12px 40px rgba(0,0,0,.5);font:14px/1.5 -apple-system,BlinkMacSystemFont,sans-serif;';
+  var BTN='display:block;width:100%;margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:#262a33;color:#e8eaf0;font:inherit;cursor:pointer;text-align:left;';
+  window.__ccPickStore=function(){
+    return new Promise(function(resolve){
+      var mask=el('div',MASK), panel=el('div',PANEL), done=false;
+      function close(v){ if(done)return; done=true; picked=v; if(mask.parentNode)mask.parentNode.removeChild(mask); document.removeEventListener('keydown',onKey,true); resolve(v); }
+      function onKey(ev){ if(ev.key==='Escape'){ev.stopPropagation();close(null);} }
+      mask.addEventListener('mousedown',function(ev){ if(ev.target===mask)close(null); });
+      document.addEventListener('keydown',onKey,true);
+      panel.appendChild(el('div','font-weight:600;margin-bottom:6px;','分享码存放在哪里'));
+      function opt(label,desc,val){
+        var b=el('button',BTN);
+        b.appendChild(el('div','font-weight:600;',label));
+        b.appendChild(el('div','opacity:.6;font-size:12px;',desc));
+        b.onclick=function(){close(val);};
+        panel.appendChild(b);
+      }
+      opt('本网站','链接在本站打开，不依赖官方服务','local');
+      opt('官方云端','链接在椰羊官网打开，需官方服务可用','official');
+      mask.appendChild(panel);document.body.appendChild(mask);
+    });
+  };
+  // 取消时抛出可识别错误，让上游流程直接结束（不建码、不弹“分享失败”）。
+  window.__ccMemoStoreArg=async function(){
+    var s=await window.__ccPickStore();
+    if(!s){var e=new Error('share cancelled');e.__ccCancel=true;throw e;}
+    return s;
+  };
+  window.__ccShareOrigin=function(){return picked==='official'?ORIGIN:location.href;};
+
+  window.__ccMemoStore='auto';
+  var mode='code';
+
+  // Tab body is a fixed 240px — the icon and description push the input under the footer.
+  var st=document.createElement('style');
+  st.textContent=
+    '.memo-box-b7cb43.cc-memo-import{display:flex;flex-direction:column;justify-content:center;padding-top:0}'+
+    '.memo-box-b7cb43.cc-memo-import>.icon,.memo-box-b7cb43.cc-memo-import>.desc{display:none!important}'+
+    '[data-cc-share-ui]{width:100%}'+
+    '[data-cc-bar]{display:flex;align-items:center;gap:10px;margin-bottom:10px}'+
+    '[data-cc-seg]{display:flex;gap:2px;padding:3px;border-radius:8px;background:rgba(125,135,155,.14)}'+
+    '[data-cc-seg] button{border:0;background:transparent;color:#8b93a3;padding:5px 15px;border-radius:6px;cursor:pointer;font:inherit;font-size:13px;transition:background .15s,color .15s}'+
+    '[data-cc-seg] button:hover{color:#e8eaf0}'+
+    '[data-cc-seg] button[aria-selected=true]{background:var(--c-theme,#7c8cf8);color:#fff}'+
+    '[data-cc-store]{display:flex;align-items:center;gap:5px;margin-left:auto;color:#8b93a3;font-size:12px}'+
+    '[data-cc-store] button{border:1px solid rgba(120,130,150,.38);background:transparent;color:#8b93a3;padding:3px 9px;border-radius:999px;cursor:pointer;font:inherit;font-size:12px;transition:all .15s}'+
+    '[data-cc-store] button:hover{color:#e8eaf0;border-color:var(--c-theme,#7c8cf8)}'+
+    '[data-cc-store] button[aria-pressed=true]{border-color:var(--c-theme,#7c8cf8);background:rgba(124,140,248,.18);color:#e8eaf0}'+
+    '[data-cc-state]{min-height:16px;margin-bottom:4px;text-align:center;font-size:12px;color:#8b93a3;transition:color .15s}'+
+    '[data-cc-state].ok{color:#7fd18b}'+
+    '[data-cc-url]{width:100%;box-sizing:border-box;padding:9px 11px;border-radius:8px;border:1px solid rgba(120,130,150,.45);background:rgba(255,255,255,.04);color:#e8eaf0;font:inherit;font-size:13px}'+
+    '[data-cc-url-state]{min-height:16px;margin-top:6px;text-align:center;font-size:12px;color:#8b93a3}'+
+    '[data-cc-url-state].ok{color:#7fd18b}'+
+    '[data-cc-mode-code] [data-cc-url-wrap]{display:none}'+
+    '[data-cc-mode-url] [data-cc-store],[data-cc-mode-url] [data-cc-state]{display:none}';
+  document.head.appendChild(st);
+
+  function button(tag,attr,value,label,onClick){
+    var b=el('button','',label);
+    b.setAttribute(attr,value);
+    b.onclick=onClick;
+    return b;
+  }
+  function buildUi(){
+    var ui=el('div','');
+    ui.setAttribute('data-cc-share-ui','1');
+
+    var bar=el('div','');
+    bar.setAttribute('data-cc-bar','1');
+    var seg=el('div','');
+    seg.setAttribute('data-cc-seg','1');
+    seg.appendChild(button('button','data-mode','code','分享码',function(){mode='code';refresh();}));
+    seg.appendChild(button('button','data-mode','url','链接',function(){mode='url';refresh();}));
+    bar.appendChild(seg);
+    var store=el('div','');
+    store.setAttribute('data-cc-store','1');
+    store.appendChild(el('span','','来源'));
+    [['auto','自动'],['official','官方'],['local','自建']].forEach(function(o){
+      store.appendChild(button('button','data-store',o[0],o[1],function(){window.__ccMemoStore=o[0];paint();}));
+    });
+    bar.appendChild(store);
+    ui.appendChild(bar);
+
+    var state=el('div','');
+    state.setAttribute('data-cc-state','1');
+    ui.appendChild(state);
+
+    var wrap=el('div','');
+    wrap.setAttribute('data-cc-url-wrap','1');
+    var input=el('input','');
+    input.setAttribute('data-cc-url','1');
+    input.setAttribute('placeholder','粘贴分享链接，如 https://cocogoat.work/achievement?memo=XXXXXXXXX');
+    var urlState=el('div','');
+    urlState.setAttribute('data-cc-url-state','1');
+    function apply(){
+      var r=parseShare(input.value);
+      if(!r){
+        urlState.textContent=input.value.trim()?'链接里没有找到分享码':'可选：直接粘贴分享链接';
+        urlState.classList.remove('ok');
+        return;
+      }
+      window.__ccMemoStore=storeFor(r.host);
+      urlState.textContent='已识别分享码 '+r.key+'（来源：'+({local:'本网站',official:'官方',auto:'自动'})[window.__ccMemoStore]+'）';
+      urlState.classList.add('ok');
+      setCode(r.key);
+    }
+    input.addEventListener('input',apply);
+    input.addEventListener('paste',function(){setTimeout(apply,0);});
+    wrap.appendChild(input);
+    wrap.appendChild(urlState);
+    ui.appendChild(wrap);
+    apply();
+    return ui;
+  }
+  function parseShare(s0){
+    var s=(s0||'').trim();
+    if(!s) return null;
+    if(/^[A-Za-z0-9_-]{9}$/.test(s)) return {key:s,host:''};
+    try{
+      var x=new URL(s,location.href);
+      var k=x.searchParams.get('memo')||(String(x.hash).match(/memo=([A-Za-z0-9_-]+)/)||[])[1];
+      if(!k) return null;
+      return {key:k.slice(0,9),host:x.host};
+    }catch(e){ return null; }
+  }
+  function storeFor(host){
+    if(!host) return window.__ccMemoStore;
+    if(host===location.host) return 'local';
+    return /(^|.)cocogoat.(work|cn)$/.test(host)?'official':'auto';
+  }
+  function setCode(key){
+    var i=document.querySelector('input[placeholder="INPUTCODE"]');
+    if(!i||i.value===key) return;
+    var d=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value');
+    d.set.call(i,key);
+    i.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  function paint(){
+    var ui=document.querySelector('[data-cc-share-ui]');
+    if(!ui) return;
+    ui.setAttribute('data-cc-mode-'+mode,'1');
+    ui.removeAttribute('data-cc-mode-'+(mode==='code'?'url':'code'));
+    Array.prototype.forEach.call(ui.querySelectorAll('[data-cc-seg] button'),function(b){
+      b.setAttribute('aria-selected',String(b.getAttribute('data-mode')===mode));
+    });
+    Array.prototype.forEach.call(ui.querySelectorAll('[data-cc-store] button'),function(b){
+      b.setAttribute('aria-pressed',String(b.getAttribute('data-store')===window.__ccMemoStore));
+    });
+    var input=document.querySelector('input[placeholder="INPUTCODE"]');
+    var key=(input&&input.value||'').trim();
+    var ok=/^[A-Za-z0-9_-]{9}$/.test(key);
+    var state=ui.querySelector('[data-cc-state]');
+    if(state){
+      state.textContent=ok?('已识别分享码 '+key):(key?'分享码需为 9 位':'输入 9 位分享码');
+      state.classList.toggle('ok',ok);
+    }
+    var box=input&&input.parentElement&&input.parentElement.parentElement;
+    if(box) box.style.display=mode==='code'?'':'none';
+  }
+  function refresh(){ paint(); }
+  function ensure(){
+    var input=document.querySelector('input[placeholder="INPUTCODE"]');
+    if(!input||!input.parentElement)return;
+    // 输入框外面套着一层带边框的容器，控件要插在它的上一层，别塞进边框里。
+    var box=input.parentElement.parentElement||input.parentElement;
+    var host=box.parentElement;
+    if(!host)return;
+    host.classList.add('cc-memo-import');
+    if(!host.querySelector('[data-cc-share-ui]')){
+      host.insertBefore(buildUi(),box);
+    }
+    if(!input.__ccStateBound){
+      input.__ccStateBound=true;
+      input.addEventListener('input',paint);
+    }
+    paint();
+  }
+  var pending=0;
+  new MutationObserver(function(){
+    if(pending)return;
+    pending=setTimeout(function(){pending=0;ensure();},120);
+  }).observe(document.documentElement,{childList:true,subtree:true});
+  ensure();
+})();</script>
+<script>(function(){
+  var BOX='cc-ads';
+  function close(){var e=document.getElementById(BOX);if(e)e.parentNode.removeChild(e);}
+  fetch('/_ads',{cache:'no-store'}).then(function(r){return r.json();}).then(function(cfg){
+    if(!cfg||cfg.enabled!==true||!Array.isArray(cfg.ads)||!cfg.ads.length)return;
+    var box=document.createElement('div');box.id=BOX;
+    box.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:44px;z-index:2147483000;max-width:min(92vw,720px);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:7px 32px 7px 10px;background:rgba(20,22,28,.9);border:1px solid rgba(255,255,255,.12);border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.3);font:13px/1.3 -apple-system,BlinkMacSystemFont,sans-serif;';
+    cfg.ads.forEach(function(a){
+      if(!a||!a.url||!a.title)return;
+      var link=document.createElement('a');
+      link.href=a.url;link.target='_blank';link.rel='noopener noreferrer sponsored';
+      link.style.cssText='display:inline-flex;align-items:center;gap:6px;color:#e8eaf0;text-decoration:none;padding:3px 8px;border-radius:6px;';
+      if(a.image){var img=document.createElement('img');img.src=a.image;img.alt='';img.style.cssText='width:20px;height:20px;object-fit:contain;border-radius:4px;';link.appendChild(img);}
+      var txt=document.createElement('span');txt.textContent=a.badge?('['+a.badge+'] '+a.title):a.title;link.appendChild(txt);
+      if(a.text){var sub=document.createElement('span');sub.textContent=a.text;sub.style.cssText='opacity:.65;';link.appendChild(sub);}
+      box.appendChild(link);
+    });
+    if(!box.children.length)return;
+    var x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','关闭广告');
+    x.style.cssText='position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:#999;font-size:18px;cursor:pointer;line-height:1;';
+    x.onclick=close;box.appendChild(x);
+    (document.body||document.documentElement).appendChild(box);
+  }).catch(function(){});
+})();</script>
+</head>
+<body>
+<div id="toki"></div>
+<div id="cc-attribution" style="position:fixed;bottom:8px;left:0;right:0;z-index:1;text-align:center;font:12px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;color:#b6bcc6;pointer-events:none;"><a href="https://github.com/YuehaiTeam/cocogoat" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;pointer-events:auto;">基于椰羊 cocogoat</a> · 非官方自建</div>
+<script>window.$cocogoat={endpoint:"local",route:"history",build:__BUILD_DECIMAL__,manifest:null,onload(){}};localStorage["cocogoat.ab"]=localStorage["cocogoat.ab"]||1;</script>
+<script src="/static/js/__VENDORS__"></script>
+<script src="/static/js/__APP__"></script>
+</body>
+</html>

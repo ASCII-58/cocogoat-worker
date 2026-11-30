@@ -1,0 +1,34 @@
+{
+  "name": "cocogoat-worker",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-09-18",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": [
+        "/v2/*",
+        "/status",
+        "/_health",
+        "/_ads",
+        "/_share-config",
+        "/_backup/*",
+        "/_upstream/*",
+        "/_upstream77/*",
+        "/_upstream-sentry/*",
+        "/_sw/*"
+      ]
+  },
+  "kv_namespaces": [
+    {
+      "binding": "MEMOS",
+      "id": "12eecfdbf86c43eaae2f8e71481c7db8"
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  }
+}

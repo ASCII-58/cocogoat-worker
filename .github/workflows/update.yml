@@ -1,0 +1,31 @@
+name: 椰羊自动更新
+
+on:
+  schedule:
+    # 每天 12:35 UTC+8（即 04:35 UTC）检查上游新版本
+    - cron: '35 4 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: cocogoat-worker-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: 安装依赖
+        run: npm install
+
+      - name: 检查并更新
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/update.mjs --auto

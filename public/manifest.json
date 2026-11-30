@@ -1,0 +1,18 @@
+{
+    "id": "/",
+    "short_name": "椰羊",
+    "name": "椰羊",
+    "description": "椰羊cocogoat: 原神网页工具箱",
+    "icons": [
+        {
+            "src": "/static/favicon.png",
+            "type": "image/png",
+            "sizes": "500x500"
+        }
+    ],
+    "start_url": "/",
+    "background_color": "#fff",
+    "display": "standalone",
+    "scope": "/",
+    "theme_color": "#fff"
+}

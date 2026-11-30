@@ -1,0 +1,13 @@
+node_modules/
+.dev.vars
+.wrangler/
+wrangler-dev.log
+backup/
+downloads/
+public.staging/
+update.log
+update.lock
+update-cron.log
+
+*.png
+*.jpg
