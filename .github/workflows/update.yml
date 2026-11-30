@@ -3,6 +3,8 @@ name: 椰羊自动更新
 
 on:
   push:
+    branches:
+      - master
   schedule:
     # 每天 12:35 UTC+8（即 04:35 UTC）检查上游新版本
     - cron: '35 4 * * *'
@@ -24,7 +26,7 @@ jobs:
           node-version: 24
 
       - name: 安装依赖
-        run: npm install
+        run: npm ci
 
       - name: 检查并更新
         env:
