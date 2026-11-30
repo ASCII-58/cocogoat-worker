@@ -1,6 +1,8 @@
+# 每天 12:35（UTC+8）检查 gi.cocogoat.cn 上游版本并重建部署
 name: 椰羊自动更新
 
 on:
+  push:
   schedule:
     # 每天 12:35 UTC+8（即 04:35 UTC）检查上游新版本
     - cron: '35 4 * * *'
