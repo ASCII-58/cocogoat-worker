@@ -99,6 +99,17 @@ function patch(text) {
       }
     } catch {}
   }
+  // 删除当前用户后不留幽灵占位行：loadAllUsers 不再为已删的 currentUser 造“默认”行，
+  // delUser 删除当前用户时切到第一个真实存在的账号，没有则留空而不是残留 uid。
+  const ghost =
+    'return e.find((e=>e===h.value))||t.unshift({id:h.value,name:"默认",avatar:"traveler"}),t';
+  if (text.includes(ghost)) {
+    text = text.split(ghost).join('return t');
+  }
+  const ghostDel = '_.Ny.value=_.q_.value[0].id';
+  if (text.includes(ghostDel)) {
+    text = text.split(ghostDel).join('_.Ny.value=(_.q_.value.find((u=>u.id!==e.id))||{id:"empty-uid"}).id');
+  }
   if (text.includes('"/v2/memo?source=')) {
     text = text.split('"/v2/memo?source=分享链接"').join('"/v2/memo?source=分享链接&store="+await window.__ccMemoStoreArg()');
     text = text.split('{memo:n.key}),location.href).toString()').join('{memo:n.key}),window.__ccShareOrigin()).toString()');
