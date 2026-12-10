@@ -87,6 +87,18 @@ function patch(text) {
   // 已知良好部署版用 /_sw/ocr/ 前缀（worker 同时兼容 /_sw/resources/），
   // 归一化保证重建结果与已验证的线上版本一致。
   text = text.split('/_sw/resources/').join('/_sw/ocr/');
+  // 去掉打包时烧死的失效 OCR CDN 探测项（404 / 连接关闭 / 证书错误），
+  // 只留可用的 npm.elemecdn.com，避免 HEAD 探测超时拖慢 OCR 资源初始化。
+  const cdnList = text.match(/JSON\.parse\('(\[[^']*"tag":"ort"[^']*\])'\)/);
+  if (cdnList) {
+    try {
+      const list = JSON.parse(cdnList[1]);
+      const kept = list.filter(x => typeof x.prefix === 'string' && x.prefix.includes('npm.elemecdn.com'));
+      if (kept.length && kept.length !== list.length) {
+        text = text.replace(cdnList[0], "JSON.parse('" + JSON.stringify(kept) + "')");
+      }
+    } catch {}
+  }
   if (text.includes('"/v2/memo?source=')) {
     text = text.split('"/v2/memo?source=分享链接"').join('"/v2/memo?source=分享链接&store="+await window.__ccMemoStoreArg()');
     text = text.split('{memo:n.key}),location.href).toString()').join('{memo:n.key}),window.__ccShareOrigin()).toString()');

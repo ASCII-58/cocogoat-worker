@@ -14,6 +14,8 @@
         "/_health",
         "/_ads",
         "/_share-config",
+        "/static/sw.js",
+        "/sw.js",
         "/_backup/*",
         "/_upstream/*",
         "/_upstream77/*",

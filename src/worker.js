@@ -173,29 +173,6 @@ async function proxyUpstream(request, p, upstream) {
     }
 }
 
-async function handleBackup(request, p, kv) {
-    if (p === '/_backup/save' && request.method === 'POST') {
-        const body = await collectBody(request)
-        if (body === null) return sendJson({ error: 'too large' }, 413)
-        let snap
-        try {
-            snap = JSON.parse(body)
-        } catch {
-            return sendJson({ error: 'bad json' }, 400)
-        }
-        if (!snap || typeof snap.data !== 'object' || snap.data === null) {
-            return sendJson({ error: 'bad snapshot' }, 400)
-        }
-        await kv.put('backup:latest', JSON.stringify(snap))
-        return sendJson({})
-    }
-    if (p === '/_backup/latest' && request.method === 'GET') {
-        const raw = (await kv.get('backup:latest')) || '{}'
-        return send(raw, 200, 'application/json; charset=utf-8', { 'Cache-Control': 'no-store' })
-    }
-    return send('not found', 404)
-}
-
 function serveOcrResource(name, request) {
     if (!/^[A-Za-z0-9._-]+$/.test(name)) return send('bad resource name', 400)
     const cdn = OCR_CDN[name]
@@ -226,6 +203,9 @@ export async function handle(request, kv, env = {}) {
     }
 
     if (p.startsWith('/_upstream-sentry/')) return sendJson({})
+
+    // 备份接口已移除；该全局 KV 备份曾把用户 localStorage 暴露给无 cookie 访问者。
+    if (p.startsWith('/_backup/')) return send('not found', 404)
 
     // Memo API: accept bare /v2/memo and both upstream prefixes the client builds.
     const memoMatch = p.match(/^(?:\/_upstream77|\/_upstream)?(\/v2\/memo(?:\/.*)?)$/)
@@ -264,8 +244,6 @@ export async function handle(request, kv, env = {}) {
         return sendJson({ officialOrigin: origin }, 200, { 'Cache-Control': 'no-store' })
     }
 
-    if (p.startsWith('/_backup/')) return handleBackup(request, p, kv)
-
     if (p.startsWith('/_sw/resources/')) return serveOcrResource(p.slice('/_sw/resources/'.length), request)
     if (p.startsWith('/_sw/ocr/')) return serveOcrResource(p.slice('/_sw/ocr/'.length), request)
     if (p === '/_sw/register') return send('[cocogoat-sw] manifest registered')
@@ -283,6 +261,15 @@ export default {
     async fetch(request, env) {
         const kv = cloudflareKv(env)
         const res = await handle(request, kv, env)
-        return res || env.ASSETS.fetch(request)
+        if (res) return res
+        const asset = await env.ASSETS.fetch(request)
+        const pathname = new URL(request.url).pathname
+        if (pathname === '/static/sw.js' || pathname === '/sw.js') {
+            if (!asset.ok) return asset
+            const headers = new Headers(asset.headers)
+            headers.set('Service-Worker-Allowed', '/')
+            return new Response(asset.body, { status: asset.status, statusText: asset.statusText, headers })
+        }
+        return asset
     },
 }

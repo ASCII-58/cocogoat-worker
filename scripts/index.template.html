@@ -10,16 +10,6 @@
 <link rel="icon" href="/static/favicon.ico"/>
 <!--CSS_LINKS-->
 <script>(function(){
-  var SAVE='/_backup/save',LATEST='/_backup/latest',timer=null,busy=false;
-  function snap(){var o={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);o[k]=localStorage.getItem(k);}return o;}
-  function save(){if(busy)return;busy=true;try{var s=JSON.stringify({savedAt:new Date().toISOString(),origin:location.origin,data:snap()});fetch(SAVE,{method:'POST',headers:{'Content-Type':'application/json'},body:s,keepalive:true}).catch(function(){}).then(function(){busy=false;},function(){busy=false;});}catch(e){busy=false;}}
-  function schedule(){clearTimeout(timer);timer=setTimeout(save,600);}
-  ['setItem','removeItem','clear'].forEach(function(m){var f=Storage.prototype[m];Storage.prototype[m]=function(){var r=f.apply(this,arguments);if(this===localStorage)schedule();return r;};});
-  window.addEventListener('beforeunload',save);
-  window.addEventListener('pagehide',save);
-  fetch(LATEST).then(function(r){return r.ok?r.json():null;}).then(function(b){if(b&&b.data&&typeof b.data==='object'){var force=b.restore===true;Object.keys(b.data).forEach(function(k){if(force||localStorage.getItem(k)===null)localStorage.setItem(k,b.data[k]);});if(force){fetch(SAVE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({savedAt:new Date().toISOString(),origin:location.origin,source:'restore-consumed',data:snap()}),keepalive:true}).catch(function(){});}}}).catch(function(){}).then(schedule,schedule);
-})();</script>
-<script>(function(){
   var ORIGIN='https://cocogoat.work/', picked=null;
   fetch('/_share-config',{cache:'no-store'}).then(function(r){return r.json();}).then(function(c){
     if(c&&c.officialOrigin)ORIGIN=c.officialOrigin;
