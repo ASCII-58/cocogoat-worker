@@ -1,0 +1,16 @@
+# 哈希命名的静态资源长缓存：文件名带哈希、内容不变，浏览器直接用本地副本，少一次往返校验。
+# 例外（sw.js / version.json）：必须立刻生效（SW 更新、版本探测），保持短缓存。
+/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/static/sw.js
+  Cache-Control: no-cache, must-revalidate
+
+/sw.js
+  Cache-Control: no-cache, must-revalidate
+
+/version.json
+  Cache-Control: no-cache, must-revalidate
+
+/manifest.json
+  Cache-Control: public, max-age=86400

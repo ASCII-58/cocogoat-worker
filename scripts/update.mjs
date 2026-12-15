@@ -26,7 +26,7 @@ const LOCK = path.join(ROOT, 'update.lock');
 const BASE = 'https://gi.cocogoat.cn';
 const INDEX_URL = BASE + '/index.json';
 const DEPLOY_URL = 'https://cocogoat.ascii58.dpdns.org';
-const PATCH_TAG = 'p3';
+const PATCH_TAG = 'p10';
 
 const CHECK = process.argv.includes('--check');
 const AUTO = process.argv.includes('--auto');
@@ -117,6 +117,19 @@ function patch(text) {
     text = text.split('console.error(t),Va.df.error("分享失败，请稍后再试")')
       .join('console.error(t),t&&t.__ccCancel?0:Va.df.error("分享失败，请稍后再试")');
   }
+  // 成就高级筛选（原生栏内联）：性质/状态/显隐多选 + 独立反选 + 本地持久化；锚点不唯一则跳过，校验段兜底拦截
+  {
+    const repAch = (from, to) => {
+      if (text.split(from).length - 1 === 1) text = text.split(from).join(to);
+    };
+    repAch("))),M=(0,i.KR)([]),$=(0,i.KR)([]),L=e=>d.value[e]&&d.value[e].status>Be.OX.ACHIEVEMENT_UNFINISHED,x=(0,i.KR)([]);(0,o.wB)([p,A],(()=>{x.value=[]}));", ")));const __ccAF={nature:(0,i.KR)([]),natureInv:(0,i.KR)(!1),st:(0,i.KR)([]),stInv:(0,i.KR)(!1),vis:(0,i.KR)([]),visInv:(0,i.KR)(!1)};const __ccWhite={COMBAT_CONFIG_COMMON:1,MP_KILL_MONSTER_NUM:1,MP_KILL_MONSTER_ID_NUM:1,ELEMENT_REACTION_TIMELIMIT_KILL_NUM:1,ELEMENT_REACTION_TIMELIMIT_NUM:1,COMBAT_MULTICOND_CONFIG_COMMON:1,BATTLE_FOR_MONSTER_DIE_AND:1,BATTLE_FOR_MONSTER_DIE_OR:1,KILLED_BY_SPECIFIC_ABILITY:1,KILLED_BY_CERTAIN_MONSTER:1,VEHICLE_KILLED_BY_MONSTER:1,ATTACK_TAG_TIMELIMIT_KILL_NUM:1,HUNTING_FINISH_NUM:1,DONE_TOWER_UNHURT:1,DONE_TOWER_STARS:1,FINISH_TOWER_LEVEL:1,DONE_DUNGEON_WITH_SAME_ELEMENT_AVATARS:1,DONE_TOWER_GADGET_UNHURT:1,FINISH_CHALLENGE_IN_DURATION:1,MAX_CRITICAL_DAMAGE:1,CUR_AVATAR_HURT_BY_SPECIFIC_ABILITY:1};const __ccKw=[\"击败\",\"击杀\",\"讨伐\",\"消灭\",\"击破\",\"战胜\",\"破坏\"];const __ccTail=e=>{let t=e;while(t.postStage){const n=A.value.achievements.find((x=>x.id===t.postStage));if(n)t=n;else break}return t};const __ccState=e=>{const t=__ccTail(e),f=d.value[t.id];if(!f)return \"unfin\";if(f.status>Be.OX.ACHIEVEMENT_UNFINISHED)return \"done\";const hasP=f.partial&&Object.keys(f.partial).some((k=>f.partial[k]>0));return hasP||(f.current||0)>0?\"prog\":\"unfin\"};const __ccIsFight=e=>{const ty=e.trigger&&e.trigger.type||\"\";if(__ccWhite[ty])return 1;if(ty.indexOf(\"ROLE_COMBAT\")===0||ty.indexOf(\"GCG\")===0)return 0;const t=((Xe.Ru.amos[e.name]||\"\")+\" \"+(Xe.Ru.amos[e.desc]||\"\"));for(let i=0;i<__ccKw.length;i++)if(t.indexOf(__ccKw[i])>=0)return 1;return 0};const __ccHit=(sel,inv,v)=>{if(!sel||!sel.length)return 1;const has=sel.indexOf(v)>=0;return inv?!has:has};const M=(0,i.KR)([]),$=(0,i.KR)([]),L=e=>d.value[e]&&d.value[e].status>Be.OX.ACHIEVEMENT_UNFINISHED,x=(0,i.KR)([]);(0,o.wB)([p,A],(()=>{x.value=[]}));(0,o.wB)([__ccAF.nature,__ccAF.natureInv,__ccAF.st,__ccAF.stInv,__ccAF.vis,__ccAF.visInv,$,M],(()=>{x.value=[]}));(0,o.wB)([__ccAF.nature,__ccAF.natureInv,__ccAF.st,__ccAF.stInv,__ccAF.vis,__ccAF.visInv],(()=>{try{localStorage.setItem(\"cocogoat.achFilter.v1\",JSON.stringify({nature:__ccAF.nature.value,natureInv:__ccAF.natureInv.value,st:__ccAF.st.value,stInv:__ccAF.stInv.value,vis:__ccAF.vis.value,visInv:__ccAF.visInv.value}))}catch(e){}}));try{const __ccSaved=JSON.parse(localStorage.getItem(\"cocogoat.achFilter.v1\")||\"null\");if(__ccSaved){if(Array.isArray(__ccSaved.nature))__ccAF.nature.value=__ccSaved.nature;if(Array.isArray(__ccSaved.st))__ccAF.st.value=__ccSaved.st;if(Array.isArray(__ccSaved.vis))__ccAF.vis.value=__ccSaved.vis;__ccAF.natureInv.value=!!__ccSaved.natureInv;__ccAF.stInv.value=!!__ccSaved.stInv;__ccAF.visInv.value=!!__ccSaved.visInv}}catch(e){}const __ccClear=()=>{__ccAF.nature.value=[];__ccAF.st.value=[];__ccAF.vis.value=[];__ccAF.natureInv.value=!1;__ccAF.stInv.value=!1;__ccAF.visInv.value=!1};const __ccHas=(0,i.KR)(!1);(0,o.wB)([__ccAF.nature,__ccAF.natureInv,__ccAF.st,__ccAF.stInv,__ccAF.vis,__ccAF.visInv],()=>{__ccHas.value=!!(__ccAF.nature.value.length||__ccAF.st.value.length||__ccAF.vis.value.length||__ccAF.natureInv.value||__ccAF.stInv.value||__ccAF.visInv.value)},{immediate:!0});window.__ccAchFilter=__ccAF;"); // achRefs
+    repAch("const a=$.value.map((e=>\"MQ\"===e?\"\":e));return a.length>0&&(e=e.filter((e=>a.includes(A.value.quest[e.id])))),M.value.length>0&&(e=e.filter((e=>M.value.includes(ea[e.id]||0)))),p.value&&(", "const a=$.value.map((e=>\"MQ\"===e?\"\":e));(function(){if(!__ccAF)return;if(__ccAF.nature.value&&__ccAF.nature.value.length){const inv=!!__ccAF.natureInv.value;e=e.filter((x=>__ccHit(__ccAF.nature.value,inv,__ccIsFight(x)?\"fight\":\"normal\")))}if(__ccAF.st.value&&__ccAF.st.value.length){const inv=!!__ccAF.stInv.value;e=e.filter((x=>__ccHit(__ccAF.st.value,inv,__ccState(x))))}if(__ccAF.vis.value&&__ccAF.vis.value.length){const inv=!!__ccAF.visInv.value;e=e.filter((x=>__ccHit(__ccAF.vis.value,inv,x.hidden?\"hidden\":\"shown\")))}})();return a.length>0&&(e=e.filter((e=>a.includes(A.value.quest[e.id])||a.includes(\"__NONE__\")&&!A.value.quest[e.id]))),M.value.length>0&&(e=e.filter((e=>M.value.includes(ea[e.id]||0)))),p.value&&("); // achFilter
+    repAch("(0,o.bF)(S,{value:\"AQ\",label:\"魔神任务\"})])),_:1},8,[\"modelValue\"])", "(0,o.bF)(S,{value:\"AQ\",label:\"魔神任务\"}),(0,o.bF)(S,{value:\"LQ\",label:\"邀约任务\"}),(0,o.bF)(S,{value:\"__NONE__\",label:\"无关联任务\"})])),_:1},8,[\"modelValue\"]),(0,o.bF)(I,{modelValue:e.ccNature,\"onUpdate:modelValue\":t[20]||(t[20]=t=>e.ccNature=t),multiple:\"\",clearable:\"\",\"collapse-tags\":\"\",\"collapse-tags-tooltip\":\"\",class:\"status-nature\",placeholder:\"性质\"},{default:(0,o.k6)((()=>[(0,o.bF)(S,{value:\"fight\",label:\"打怪\"}),(0,o.bF)(S,{value:\"normal\",label:\"普通\"})])),_:1},8,[\"modelValue\"]),(0,o.bF)(I,{modelValue:e.ccState,\"onUpdate:modelValue\":t[21]||(t[21]=t=>e.ccState=t),multiple:\"\",clearable:\"\",\"collapse-tags\":\"\",\"collapse-tags-tooltip\":\"\",class:\"status-state\",placeholder:\"状态\"},{default:(0,o.k6)((()=>[(0,o.bF)(S,{value:\"unfin\",label:\"未完成\"}),(0,o.bF)(S,{value:\"prog\",label:\"进行中\"}),(0,o.bF)(S,{value:\"done\",label:\"已完成\"})])),_:1},8,[\"modelValue\"]),(0,o.bF)(I,{modelValue:e.ccVis,\"onUpdate:modelValue\":t[22]||(t[22]=t=>e.ccVis=t),multiple:\"\",clearable:\"\",\"collapse-tags\":\"\",\"collapse-tags-tooltip\":\"\",class:\"status-vis\",placeholder:\"显隐\"},{default:(0,o.k6)((()=>[(0,o.bF)(S,{value:\"shown\",label:\"显示成就\"}),(0,o.bF)(S,{value:\"hidden\",label:\"隐藏成就\"})])),_:1},8,[\"modelValue\"])"); // typeOpts
+    repAch("t[13]=t=>e.hideFinished=t),label:\"隐藏已完成\",size:\"large\"},null,8,[\"modelValue\"])])", "t[13]=t=>e.hideFinished=t),label:\"隐藏已完成\",size:\"large\"},null,8,[\"modelValue\"])]),(0,o.Lk)(\"div\",{class:\"cc-ach-bar\",style:{flexBasis:\"100%\",height:\"0\"}},null),(0,o.Lk)(\"div\",De,[(0,o.bF)(A,{modelValue:e.ccNatureInv,\"onUpdate:modelValue\":t[23]||(t[23]=t=>e.ccNatureInv=t),label:\"反选性质\",size:\"large\"},null,8,[\"modelValue\"])]),(0,o.Lk)(\"div\",De,[(0,o.bF)(A,{modelValue:e.ccStateInv,\"onUpdate:modelValue\":t[24]||(t[24]=t=>e.ccStateInv=t),label:\"反选状态\",size:\"large\"},null,8,[\"modelValue\"])]),(0,o.Lk)(\"div\",De,[(0,o.bF)(A,{modelValue:e.ccVisInv,\"onUpdate:modelValue\":t[25]||(t[25]=t=>e.ccVisInv=t),label:\"反选显隐\",size:\"large\"},null,8,[\"modelValue\"])]),e.ccHas?((0,o.uX)(),(0,o.CE)(\"button\",{class:\"cc-ach-clear\",onClick:t[26]||(t[26]=t=>e.ccClear&&e.ccClear())},\"清除性质/状态/显隐筛选\")):(0,o.Q3)(\"\",!0)"); // invSwitches
+    repAch("\"modelValue\"])]))]),(0,o.Lk)(\"div\",{class:(0,r.C4)([\"right\"", "\"modelValue\"])])),e.currentAch&&e.currentAch.length?(0,o.Q3)(\"\",!0):((0,o.uX)(),(0,o.CE)(\"div\",{class:\"cc-ach-empty\",style:{flexBasis:\"100%\",padding:\"8px 4px\"}},\"无符合当前筛选的成就，改一下条件或点上方清除\"))]),(0,o.Lk)(\"div\",{class:(0,r.C4)([\"right\""); // achEmpty
+    repAch("statusQuest:$,statusVersion:M,", "statusQuest:$,statusVersion:M,ccNature:__ccAF.nature,ccNatureInv:__ccAF.natureInv,ccState:__ccAF.st,ccStateInv:__ccAF.stInv,ccVis:__ccAF.vis,ccVisInv:__ccAF.visInv,ccClear:__ccClear,ccHas:__ccHas,"); // returnFields
+    repAch("x.value=e.map((e=>e.id))", "e.length?x.value=e.map((e=>e.id)):x.value.length&&(x.value=[])");
+  }
   return { text, changed: text !== before };
 }
 
@@ -139,6 +152,15 @@ async function pool(items, limit, worker) {
     }
   }));
 }
+
+const HEADERS_CONTENT =
+  '# 哈希命名的静态资源长缓存：文件名带哈希、内容不变，浏览器直接用本地副本，少一次往返校验。\n' +
+  '# 例外（sw.js / version.json）：必须立刻生效（SW 更新、版本探测），保持短缓存。\n' +
+  '/static/*\n  Cache-Control: public, max-age=31536000, immutable\n\n' +
+  '/static/sw.js\n  Cache-Control: no-cache, must-revalidate\n\n' +
+  '/sw.js\n  Cache-Control: no-cache, must-revalidate\n\n' +
+  '/version.json\n  Cache-Control: no-cache, must-revalidate\n\n' +
+  '/manifest.json\n  Cache-Control: public, max-age=86400\n';
 
 function buildIndex(buildRaw, cssList, vendors, app) {
   const tpl = fs.readFileSync(TEMPLATE, 'utf8');
@@ -248,6 +270,8 @@ async function main() {
     if (realSW) writeFile(path.join('.upstream-originals', 'static', 'sw.js'), realSW);
     writeFile('static/sw.js', SW_STUB);
     writeFile('sw.js', '// cocogoat-worker：SW 已禁用\nself.addEventListener("install", () => self.skipWaiting());\n');
+    // Workers Assets 的 _headers：给哈希命名的 /static/* 长缓存（回访零请求）
+    writeFile('_headers', HEADERS_CONTENT);
 
     const cssList = list.filter(p => p.endsWith('.css'));
     const finalName = n => renamed.get(n) || n;
@@ -267,7 +291,7 @@ async function main() {
     }, null, 2));
 
     // ---- 4. 校验（含分享功能安全网）----
-    for (const f of ['index.html', 'version.json', 'static/sw.js', 'static/js/' + appName, 'static/js/' + vendorsName]) {
+    for (const f of ['index.html', 'version.json', 'static/sw.js', '_headers', 'static/js/' + appName, 'static/js/' + vendorsName]) {
       if (fs.statSync(path.join(STAGING, f)).size === 0) fail('暂存文件为空: ' + f);
     }
     const stagedIndex = fs.readFileSync(path.join(STAGING, 'index.html'), 'utf8');
@@ -291,6 +315,13 @@ async function main() {
       const mapped = fs.readdirSync(jsDir).some(n => n.endsWith('.js') && fs.readFileSync(path.join(jsDir, n), 'utf8').includes(':"' + mv + '"'));
       if (!mapped) fail('分享补丁 chunk 未接入 chunk 映射，导出弹窗不会生效');
     }
+    let hasAchFilter = false;
+    for (const name of fs.readdirSync(jsDir)) {
+      if (!name.endsWith('.js')) continue;
+      const t = fs.readFileSync(path.join(jsDir, name), 'utf8');
+      if (t.includes('__ccWhite') && t.includes('status-nature') && t.includes('无关联任务') && t.includes('cc-ach-clear') && t.includes('cc-ach-empty') && t.includes('x.value.length&&(x.value=[]')) { hasAchFilter = true; break; }
+    }
+    if (!hasAchFilter) fail('新版本静态资源中找不到成就高级筛选补丁（原生栏内联），放弃更新');
     log('暂存目录构建校验通过（含分享功能安全网）');
 
     if (BUILD_ONLY) { log('BUILD_ONLY：已生成并校验 public.staging/，未换入、未部署'); return; }
