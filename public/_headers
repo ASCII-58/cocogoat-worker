@@ -12,5 +12,8 @@
 /version.json
   Cache-Control: no-cache, must-revalidate
 
+/achievements-thirdparty.json
+  Cache-Control: no-cache, must-revalidate
+
 /manifest.json
   Cache-Control: public, max-age=86400

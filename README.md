@@ -18,10 +18,10 @@
 | --- | --- |
 | `POST /v2/memo?source=...` | 创建分享，body 为 UIAF JSON，返回 `{ "key": "9位码" }`。记录形状 `{ id, source, value, last_modified }`，TTL 7 天。 |
 | `GET /v2/memo/{key}` | 读取分享，返回整条记录（含 `id`）。**本地读取后立即删除**（一次性），保持"每个链接只能导入一次"。 |
-| `GET /v2/memo/...?store=official` | 转发到官方 `77.cocogoat.cn`；`store=local` 只读本地、未命中即 404；默认 `auto` 先本地后官方。 |
+| `GET /v2/memo/...?store=official` | 转发到官方后端（`77.cocogoat.work` 与 `77.cocogoat.cn` 同一存储：Worker 出口访问前者常被限流 429、访问后者约一半 522，因此顺序交替重试，最多 8 次 / 25 秒）；`store=local` 只读本地、未命中即 404；默认 `auto` 先本地后官方。 |
 | `GET /status` | 同源 API 区域探测，返回 `region: "global"`。 |
 | `GET /_upstream/status` / `/_upstream77/status` | 强制前端落在 `region: "cn"` 的上游探测。 |
-| `/_upstream/*` | 反向代理到官方 `77.cocogoat.cn`。 |
+| `/_upstream/*` | 反向代理到官方后端；GET/HEAD 走双入口顺序重试，其它方法单次转发。 |
 | `/_sw/resources/*` / `/_sw/ocr/*` | 8 个已知 OCR 模型 302 到国内 CDN；其余 404。 |
 | `/_sw/register`、`/_sw/meta/registered`、`/_sw/meta/resources` | Service Worker 注册与缓存清单。 |
 | `/_health`、`/_ads`、`/_share-config`、`/_backup/*`、`/_upstream-sentry/*` | 健康检查、配置、备份、崩溃上报黑洞。 |

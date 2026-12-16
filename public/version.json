@@ -1,10 +1,15 @@
 {
   "build": "176joan",
   "buildDecimal": 2611041215,
-  "app": "app.34750ca7.p3.js",
+  "app": "app.34750ca7.p13.js",
   "vendors": "vendors.f09535ce.js",
   "swManifest": "static/sw/46dbc6ee.json",
+  "thirdparty": {
+    "revid": 694412,
+    "count": 1923,
+    "appended": 28
+  },
   "assetCount": 103,
-  "updatedAt": "2026-11-22T13:12:53.223Z",
+  "updatedAt": "2026-12-16T16:05:14.701Z",
   "source": "https://gi.cocogoat.cn"
 }

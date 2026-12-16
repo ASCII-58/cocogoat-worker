@@ -32,4 +32,9 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: node scripts/update.mjs --auto
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            node scripts/update.mjs --force
+          else
+            node scripts/update.mjs --auto
+          fi

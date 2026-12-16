@@ -224,10 +224,67 @@
     (document.body||document.documentElement).appendChild(box);
   }).catch(function(){});
 })();</script>
+
+<style>[class*="achievement-view"] .page-before .left{flex-wrap:wrap}.cc-ach-clear{height:32px;padding:0 12px;border:1px solid var(--c-theme,#409eff);border-radius:4px;background:var(--c-theme,#409eff);color:#fff;cursor:pointer;font-size:14px}</style>
 </head>
 <body>
 <div id="toki"></div>
-<div id="cc-attribution" style="position:fixed;bottom:8px;left:0;right:0;z-index:1;text-align:center;font:12px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;color:#b6bcc6;pointer-events:none;"><a href="https://github.com/YuehaiTeam/cocogoat" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;pointer-events:auto;">基于椰羊 cocogoat</a> · 非官方自建</div>
+<style>
+#cc-attribution{text-align:center;font:12px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;color:#b6bcc6;pointer-events:none;padding:10px 0}
+#cc-attribution a{color:inherit;text-decoration:none;pointer-events:auto}
+body.m #cc-attribution{padding-bottom:65px}
+body .component-main-c83d43 .achievement-view-d77ddb{padding-bottom:25px}
+body.m .component-main-c83d43 .achievement-view-d77ddb{padding-bottom:80px}
+</style>
+<div id="cc-attribution"><a href="https://github.com/YuehaiTeam/cocogoat" target="_blank" rel="noopener noreferrer">基于椰羊 cocogoat</a> · 非官方自建</div>
+<script>(function(){
+  var BOX='cc-attribution';
+  function place(){
+    var box=document.getElementById(BOX);
+    var main=document.querySelector('.component-main-c83d43');
+    if(!box||!main)return;
+    if(box.parentElement!==main||box.nextElementSibling)main.appendChild(box);
+  }
+  new MutationObserver(place).observe(document.documentElement,{childList:true,subtree:true});
+  place();
+})();</script>
+<script>(function(){
+  function routeSrc(){ return /(^|\/)achievement-thirdparty(\/|$)/.test(location.pathname)?'third':'off'; }
+  function applySrc(){
+    var src=routeSrc();
+    window.__ccIsThirdRoute=(src==='third');
+    try{
+      if(typeof window.__ccApplySrc==='function')window.__ccApplySrc(src);
+      else window.__ccAchSrcPending=src;
+    }catch(e){}
+  }
+  var ps=history.pushState, rs=history.replaceState;
+  if(ps&&!history.__ccSrcHook){
+    history.__ccSrcHook=true;
+    history.pushState=function(){ var r=ps.apply(this,arguments); applySrc(); return r; };
+    history.replaceState=function(){ var r=rs.apply(this,arguments); applySrc(); return r; };
+    window.addEventListener('popstate',applySrc);
+  }
+})();</script>
+<script>(function(){
+  var isThird=/(^|\/)achievement-thirdparty(\/|$)/.test(location.pathname);
+  window.__ccIsThirdRoute=isThird;
+  try{ localStorage.removeItem('cc-ach-source'); }catch(e){}
+  if(!isThird)return;
+  try{
+    var xhr=new XMLHttpRequest();
+    xhr.open('GET','/achievements-thirdparty.json',false);
+    xhr.send(null);
+    if(xhr.status<200||xhr.status>=300)throw new Error('tp '+xhr.status);
+    var tp=JSON.parse(xhr.responseText);
+    if(!tp||!tp.cats)throw new Error('tp shape');
+    window.__ccTPAch=tp.cats;
+    window.__ccTPVer=tp.ver||{};
+  }catch(e){
+    window.__ccTPAch=null;
+    try{ location.replace('/achievement'); }catch(e2){}
+  }
+})();</script>
 <script>window.$cocogoat={endpoint:"local",route:"history",build:__BUILD_DECIMAL__,manifest:null,onload(){}};localStorage["cocogoat.ab"]=localStorage["cocogoat.ab"]||1;</script>
 <script src="/static/js/__VENDORS__"></script>
 <script src="/static/js/__APP__"></script>

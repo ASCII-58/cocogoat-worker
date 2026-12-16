@@ -4,7 +4,15 @@
 // difference: local memo reads consume the key, preserving this worker's
 // "每个分享链接只能导入一次" contract.
 
-const UPSTREAM = 'https://77.cocogoat.cn'
+// The official API has two entrances over one shared store: 77.cocogoat.work
+// answers fast but Cloudflare's shared egress IPs get 429 on POST, while
+// 77.cocogoat.cn is healthy yet roughly half of Worker subrequests to it die
+// with 522. Retry sequentially, alternating entrances, within one budget.
+const UPSTREAM_ORIGINS = ['https://77.cocogoat.work', 'https://77.cocogoat.cn']
+const UPSTREAM_ATTEMPTS = 8
+const UPSTREAM_BUDGET_MS = 25000
+const UPSTREAM_TIMEOUT_MS = 8000
+const UPSTREAM_RETRYABLE = new Set([408, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524])
 const OFFICIAL_ORIGIN = 'https://cocogoat.work/'
 const BODY_LIMIT = 20 * 1024 * 1024
 const MEMO_TTL_SECONDS = 60 * 60 * 24 * 7
@@ -60,8 +68,33 @@ function newKey() {
     return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '').slice(0, 9)
 }
 
-async function forwardMemo(request, pathAndQuery, body, upstream) {
-    const target = new URL(upstream + pathAndQuery)
+function upstreamOrigins(env) {
+    return [...new Set([env.UPSTREAM_CN, ...UPSTREAM_ORIGINS].filter(Boolean))]
+}
+
+async function fetchUpstream(env, pathAndQuery, init) {
+    const origins = upstreamOrigins(env)
+    const deadline = Date.now() + UPSTREAM_BUDGET_MS
+    let lastRes
+    let lastErr
+    for (let attempt = 0; attempt < UPSTREAM_ATTEMPTS && Date.now() < deadline; attempt++) {
+        const origin = origins[attempt % origins.length]
+        try {
+            const res = await fetch(origin + pathAndQuery, {
+                ...init,
+                signal: AbortSignal.timeout(Math.min(UPSTREAM_TIMEOUT_MS, deadline - Date.now())),
+            })
+            if (!UPSTREAM_RETRYABLE.has(res.status)) return res
+            lastRes = res
+        } catch (e) {
+            lastErr = e
+        }
+    }
+    if (lastRes) return lastRes
+    throw lastErr
+}
+
+async function forwardMemo(request, pathAndQuery, body, env) {
     const headers = {
         'content-type': 'application/json',
         origin: 'https://cocogoat.work',
@@ -70,7 +103,7 @@ async function forwardMemo(request, pathAndQuery, body, upstream) {
     }
     if (body) headers['content-length'] = String(new TextEncoder().encode(body).length)
     try {
-        const res = await fetch(target.toString(), {
+        const res = await fetchUpstream(env, pathAndQuery, {
             method: request.method,
             headers,
             body: request.method === 'GET' || request.method === 'HEAD' ? undefined : body || undefined,
@@ -88,7 +121,7 @@ async function forwardMemo(request, pathAndQuery, body, upstream) {
     }
 }
 
-async function handleMemo(request, rest, query, kv, upstream) {
+async function handleMemo(request, rest, query, kv, env) {
     const store = (query.get('store') || 'auto').toLowerCase()
     if (rest === '' || rest === '/') {
         if (request.method !== 'POST') return sendJson({ error: 'method not allowed' }, 405)
@@ -98,7 +131,7 @@ async function handleMemo(request, rest, query, kv, upstream) {
             const q = new URLSearchParams(query)
             q.delete('store')
             const s = q.toString()
-            return forwardMemo(request, '/v2/memo' + (s ? '?' + s : ''), body, upstream)
+            return forwardMemo(request, '/v2/memo' + (s ? '?' + s : ''), body, env)
         }
         let memo
         try {
@@ -127,7 +160,7 @@ async function handleMemo(request, rest, query, kv, upstream) {
     if (request.method !== 'GET' && request.method !== 'HEAD') {
         return sendJson({ error: 'method not allowed' }, 405)
     }
-    if (store === 'official') return forwardMemo(request, '/v2/memo/' + key, null, upstream)
+    if (store === 'official') return forwardMemo(request, '/v2/memo/' + key, null, env)
     const record = await readJson(kv, `memo:${key}`, null)
     if (record) {
         // One-shot: consume the key after a successful local read.
@@ -135,13 +168,12 @@ async function handleMemo(request, rest, query, kv, upstream) {
         return sendJson(record, 200, { 'Cache-Control': 'no-store' })
     }
     if (store === 'local') return sendJson({ error: 'memo not found' }, 404)
-    return forwardMemo(request, '/v2/memo/' + key, null, upstream)
+    return forwardMemo(request, '/v2/memo/' + key, null, env)
 }
 
-async function proxyUpstream(request, p, upstream) {
-    let target
+async function proxyUpstream(request, p, env) {
     try {
-        target = new URL(upstream + p)
+        new URL(upstreamOrigins(env)[0] + p)
     } catch {
         return send('bad upstream path', 400)
     }
@@ -151,16 +183,19 @@ async function proxyUpstream(request, p, upstream) {
             headers.set(name, value)
         }
     }
-    headers.set('host', target.hostname)
     headers.set('origin', 'https://cocogoat.work')
     headers.set('accept-encoding', 'identity')
     try {
-        const res = await fetch(target.toString(), {
+        const init = {
             method: request.method,
             headers,
             body: ['GET', 'HEAD'].includes(request.method) ? undefined : await request.arrayBuffer(),
             redirect: 'manual',
-        })
+        }
+        // Retrying unknown POSTs could duplicate side effects; only idempotent reads hedge.
+        const res = ['GET', 'HEAD'].includes(request.method)
+            ? await fetchUpstream(env, p, init)
+            : await fetch(upstreamOrigins(env)[0] + p, init)
         return new Response(res.body, {
             status: res.status || 502,
             headers: {
@@ -194,7 +229,6 @@ export async function handle(request, kv, env = {}) {
     const url = new URL(request.url, 'http://localhost')
     const p = decodeURIComponent(url.pathname)
     const query = url.searchParams
-    const upstream = env.UPSTREAM_CN || UPSTREAM
     const method = request.method.toUpperCase()
 
     // The current frontend probes same-origin /status to pick its API region.
@@ -209,14 +243,14 @@ export async function handle(request, kv, env = {}) {
 
     // Memo API: accept bare /v2/memo and both upstream prefixes the client builds.
     const memoMatch = p.match(/^(?:\/_upstream77|\/_upstream)?(\/v2\/memo(?:\/.*)?)$/)
-    if (memoMatch) return handleMemo(request, memoMatch[1].slice('/v2/memo'.length), query, kv, upstream)
+    if (memoMatch) return handleMemo(request, memoMatch[1].slice('/v2/memo'.length), query, kv, env)
 
     // Status probe: forces the client to settle on /_upstream (region=cn).
     if (p === '/_upstream/status' || p === '/_upstream77/status') {
         return sendJson({ msg: '', region: 'cn', smsg: '', sr: {}, alert: false, typ: 'info', client: 'default' })
     }
 
-    if (p.startsWith('/_upstream')) return proxyUpstream(request, p.slice('/_upstream'.length), upstream)
+    if (p.startsWith('/_upstream')) return proxyUpstream(request, p.slice('/_upstream'.length), env)
 
     if (p === '/_health' && method === 'GET') {
         const v = env.VERSION || {}
