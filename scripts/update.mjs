@@ -193,6 +193,18 @@ function patch(text) {
     if (text.split(gmClearOld).length - 1 === 1) text = text.split(gmClearOld).join(gmClearNew);
   }
 
+  // 扫描识别修复：命中成就不能只靠"标题+副标题"同时存在（完整成就卡无副标题会被误标"错误"），
+  // 且 pi() 对中文从不拒绝（fuse 把错字标题错配到不相干成就）。改为纯名称阈值匹配 + 允许仅标题。
+  {
+    const rOld = 'if(e&&r){const n=await(0,i.vA)(e.image);n.text=n.text.replace(c.pb,""),a.title=n;const o=!isNaN(n.confidence)&&c.lx.find((t=>t.str===n.text));if(o&&n.confidence>85&&!/.*[0-9]{1,}.*/.test(c.zX[o.obj.desc])&&!c.zX[o.obj.desc].includes("次"))t=o.obj;else{const e=await(0,i.vA)(r.image);e.text=e.text.replace(c.pb,""),a.subtitle=e;const o=\`\${n.text}-\${e.text}\`,l=(0,s.pi)("str",o,c.GU,o.length/3);if(l)t=l.obj;else{const n=(0,s.pi)("str",e.text,c.b4,e.text.length/3);n&&(t=n.obj)}}}';
+    const rNew = 'if(e){const n=await(0,i.vA)(e.image);n.text=n.text.replace(c.pb,""),a.title=n;const o=!isNaN(n.confidence)&&c.lx.find((t=>t.str===n.text));if(o&&n.confidence>85&&!/.*[0-9]{1,}.*/.test(c.zX[o.obj.desc])&&!c.zX[o.obj.desc].includes("次"))t=o.obj;else{const nm=(0,s.pi)("str",n.text,c.lx,0);if(nm&&__ccLev(n.text,nm.str)<=Math.max(1,Math.floor(n.text.length/3)))t=nm.obj;else if(r){const e=await(0,i.vA)(r.image);e.text=e.text.replace(c.pb,""),a.subtitle=e;const o=`${n.text}-${e.text}`,l=(0,s.pi)("str",o,c.GU,o.length/3);if(l)t=l.obj;else{const n=(0,s.pi)("str",e.text,c.b4,e.text.length/3);n&&(t=n.obj)}}}}';
+    if (text.split(rOld).length - 1 === 1) text = text.split(rOld).join(rNew);
+    // pi() 的阈值对中文不生效，需自带真实编辑距离做门槛判定
+    const levAnchor = 'async function R(n){let t=null;';
+    const levHelper = 'function __ccLev(e,t){let n,r;const o=[],i=[];if(e===t)return 0;if(0===e.length)return t.length;if(0===t.length)return e.length;let a=0;while(a<e.length)o[a]=e.charCodeAt(a),i[a]=++a;let s,u=0;while(u<t.length){const c=t.charCodeAt(u);s=n=u++,a=-1;while(++a<e.length)r=c===o[a]?n:n+1,n=i[a],i[a]=s=n>s?r>s?s+1:r:r>n?n+1:r}return s||1/0}';
+    if (text.split(levAnchor).length - 1 === 1) text = text.split(levAnchor).join(levHelper + levAnchor);
+  }
+
   return { text, changed: text !== before };
 }
 
@@ -270,36 +282,19 @@ function cleanWikiText(s) {
   return s.replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2').replace(/\[\[([^\]]+)\]\]/g, '$1')
     .replace(/'''/g, '').replace(/<[^>]+>/g, '').trim();
 }
-function splitWikiArgs(body) {
-  const parts = []; let depth = 0, cur = '';
-  for (let i = 0; i < body.length; i++) {
-    const c = body[i], n = body[i + 1];
-    if (c === '|' && depth === 0) { parts.push(cur); cur = ''; continue; }
-    if (c === '{' && n === '{') { depth++; cur += c + n; i++; continue; }
-    if (c === '}' && n === '}') { depth--; cur += c + n; i++; continue; }
-    cur += c;
-  }
-  parts.push(cur);
-  return parts;
-}
-function parseBwikiRows(wiki) {
+function parseBwikiRows(html) {
   const rows = [];
-  const re = /\{\{成就一览\/行/g; let m;
-  while ((m = re.exec(wiki)) !== null) {
-    const bodyStart = m.index + '{{成就一览/行'.length;
-    let p = bodyStart, depth = 1;
-    while (p < wiki.length && depth > 0) {
-      if (wiki[p] === '{' && wiki[p + 1] === '{') { depth++; p += 2; }
-      else if (wiki[p] === '}' && wiki[p + 1] === '}') { depth--; p += 2; }
-      else p++;
-    }
-    const args = splitWikiArgs(wiki.slice(bodyStart, p - 2)).map(x => x.trim());
-    re.lastIndex = p;
-    if (args.length < 6) continue;
-    const reward = parseInt(args[5].replace(/[^0-9]/g, ''), 10);
-    const ver = parseFloat(args[3]);
-    if (!args[1] || Number.isNaN(reward) || Number.isNaN(ver)) continue;
-    rows.push({ name: cleanWikiText(args[1]), desc: cleanWikiText(args[2]), ver, coll: cleanWikiText(args[4]), reward });
+  // 成就筛选页已改为 {{#ask:[[分类:成就项]]|template=成就列表/行}} 动态汇总，静态 wikitext 不含条目。
+  const re = /<tr class="ach-item[^"]*"[^>]*>([\s\S]*?)<\/tr>/g; let m;
+  while ((m = re.exec(html)) !== null) {
+    const tds = [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(x => cleanWikiText(x[1])
+      .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"')
+      .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)));
+    if (tds.length < 5) continue;
+    const ver = parseFloat(tds[2]);
+    const reward = parseInt(tds[4].replace(/[^0-9]/g, ''), 10);
+    if (!tds[0] || Number.isNaN(reward) || Number.isNaN(ver)) continue;
+    rows.push({ name: tds[0], desc: tds[1], ver, coll: tds[3].replace(/^成就[：:]/, ''), reward });
   }
   // V7.3 achievements (14, Miyoushe 80292724 / Wotpack). BWIKI 成就筛选 has not been updated for 7.3 yet,
   // so they are appended here to keep the third-party set current without touching the official achievement set.
@@ -315,10 +310,11 @@ async function fetchBwikiRevid() {
 }
 async function fetchBwiki() {
   const revid = await fetchBwikiRevid();
-  const u = BWIKI_API + '?action=query&titles=' + encodeURIComponent('成就筛选') + '&prop=revisions&rvslots=main&rvprop=content&rvlimit=1&format=json&formatversion=2';
+  const u = BWIKI_API + '?action=parse&page=' + encodeURIComponent('成就筛选') + '&prop=text&format=json&formatversion=2';
   const j = JSON.parse(await get(u));
-  const wiki = Object.values(j.query.pages)[0].revisions[0].slots.main.content;
-  return { revid, rows: parseBwikiRows(wiki) };
+  const html = j.parse && j.parse.text;
+  if (!html) throw new Error('BWIKI 渲染数据为空');
+  return { revid, rows: parseBwikiRows(html) };
 }
 function normName(s) {
   return String(s || '').replace(/…/g, '...').replace(/\.{3,}/g, '...').replace(/\s+/g, ' ').trim();
